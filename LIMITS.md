@@ -2,7 +2,7 @@
 
 ## The number in the README is a base rate
 
-0.1952 Brier against 0.25 is what you get from knowing how often a category of
+0.1939 Brier against 0.25 is what you get from knowing how often a category of
 question resolves Yes. It is not evidence that this system forecasts anything.
 With GDELT rate-limited and FRED timing out on the machine that produced the
 run, the news component was inactive and the model was `base_rate` alone. The
@@ -18,7 +18,7 @@ comparison arrives when those questions resolve, not before.
 
 ## Selection effects in the eval set
 
-The 460 scored questions are Polymarket questions that (a) matched a
+The 504 scored questions are Polymarket questions that (a) matched a
 keyword or tag filter, (b) carried a parsed Yes/No outcome, and (c) had a
 `resolved_at` at least 8 days in the past. Markets that closed early without a
 `closedTime` are excluded from replay, because their true resolution time is
@@ -40,7 +40,7 @@ is no held-out set big enough in this store to fit it properly.
 
 ## 27 questions were rejected
 
-The citation validator refused 27 of 487 forecasts, mostly questions in
+The citation validator refused 20 of 524 forecasts, mostly questions in
 categories where nothing had resolved before the snapshot, so there was nothing
 to cite. Those are not scored. Rejecting them is the intended behaviour, but it
 does mean the scored set is slightly easier than the full set.
@@ -51,4 +51,4 @@ does mean the scored set is slightly easier than the full set.
 - It has no LLM in the loop, so it cannot read an article, only count them.
 - It cannot tell you why a category's base rate is what it is.
 - It has no calibration layer, so its probabilities are not yet trustworthy at
-  the extremes; ECE 0.1158 says exactly that.
+  the extremes; ECE 0.0892 says exactly that, and the 0.0-0.2 calibration bin is the worst of it.

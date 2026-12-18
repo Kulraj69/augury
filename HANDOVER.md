@@ -16,10 +16,8 @@
 
 ## Measured
 
-460 scored questions, Brier 0.1952 against 0.25 for a coin flip, skill 0.219,
-ECE 0.1158, 27 rejected by the validator. By category: economy 0.1694 (n=286),
-geopolitics 0.1732 (n=76), trade 0.2879 (n=94, worse than a coin flip), energy
-0.3515 (n=3).
+504 scored questions, Brier 0.1939 against 0.25 for a coin flip, skill 0.2245,
+ECE 0.0892, 20 rejected by the validator. By category: economy 0.1714 (n=292), trade 0.2759 (n=110), geopolitics 0.1655 (n=98), energy 0.3515 (n=3), elections 0.0400 (n=1).
 
 ## Blocked on this machine
 

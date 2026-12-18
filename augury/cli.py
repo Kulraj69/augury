@@ -21,17 +21,36 @@ DATA = os.path.join(ROOT, "data")
 OUT = os.path.join(ROOT, "out")
 
 
+def source_counts(store):
+    out = {}
+    for r in store.db.execute("SELECT source, count(*) c FROM observations GROUP BY source"):
+        out[r["source"]] = out.get(r["source"], 0) + r["c"]
+    for r in store.db.execute("SELECT source, count(*) c FROM documents GROUP BY source"):
+        out[r["source"] + "_docs"] = r["c"]
+    for r in store.db.execute("SELECT source, count(*) c FROM questions GROUP BY source"):
+        out[r["source"] + "_questions"] = r["c"]
+    return out
+
+
 def do_ingest(store, refresh=False, themes=None, days=110):
     t0 = time.time()
+    print("  ingesting: fred, gdelt, polymarket", flush=True)
     n_fred = fred_ing.ingest(store, os.path.join(DATA, "fred"), refresh=refresh)
-    print(f"  fred: {n_fred} observations")
+    print(f"  fred: {n_fred} observations", flush=True)
     if themes:
         gdelt_ing.THEMES = {k: v for k, v in gdelt_ing.THEMES.items() if k in themes}
     o, d = gdelt_ing.ingest(store, os.path.join(DATA, "gdelt"), days=days, refresh=refresh)
-    print(f"  gdelt: {o} observations, {d} documents")
+    print(f"  gdelt: {o} observations, {d} documents", flush=True)
     r, op, q = pm_ing.ingest(store)
-    print(f"  polymarket: {r} resolved, {op} open, {q} market quotes")
-    print(f"  ingest took {time.time() - t0:.1f}s")
+    print(f"  polymarket: {r} resolved, {op} open, {q} market quotes", flush=True)
+    counts = source_counts(store)
+    print(f"  store by source: {json.dumps(counts, sort_keys=True)}", flush=True)
+    degraded = [s for s in ("fred", "gdelt") if not counts.get(s)]
+    if degraded:
+        print(f"  DEGRADED: no rows from {', '.join(degraded)}; "
+              f"the model runs without those components and the report says so", flush=True)
+    print(f"  ingest took {time.time() - t0:.1f}s", flush=True)
+    return counts, degraded
 
 
 def eval_set(store, now, horizon_days=7, min_age_days=8):
@@ -56,8 +75,12 @@ def run(args):
     os.makedirs(OUT, exist_ok=True)
     store = Store(os.path.join(DATA, "augury.db"))
     now = datetime.now(timezone.utc)
+    counts, degraded = ({}, [])
     if not args.skip_ingest:
-        do_ingest(store, refresh=args.refresh, themes=args.themes)
+        counts, degraded = do_ingest(store, refresh=args.refresh, themes=args.themes)
+    else:
+        counts = source_counts(store)
+        degraded = [s for s in ("fred", "gdelt") if not counts.get(s)]
 
     items = eval_set(store, now, horizon_days=args.horizon)
     print(f"  eval set: {len(items)} questions with a {args.horizon}-day lead time")
@@ -91,6 +114,9 @@ def run(args):
         "horizon_days": args.horizon,
         "store": {"observations": store.count("observations"), "documents": store.count("documents"),
                   "questions": store.count("questions"), "forecasts": store.count("forecasts")},
+        "sources": counts,
+        "degraded_sources": degraded,
+        "components_active": sorted({k for q, f in scored for k in f.components}),
         "eval": {
             "n": len(pairs), "rejected": rejected,
             "brier": round(ev.brier(pairs), 4) if pairs else None,
